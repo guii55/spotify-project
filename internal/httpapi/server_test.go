@@ -180,5 +180,9 @@ func TestCreateTrackInvalid(t *testing.T) {
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("status = %d, esperado %d", rec.Code, http.StatusBadRequest)
 	}
+	got := rec.Body.String()
+	if !strings.Contains(got, "title is required") {
+		t.Errorf("corpo = %q, esperado conter %q", got, "title is required")
+	}
 
 }

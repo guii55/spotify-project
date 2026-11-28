@@ -24,7 +24,7 @@ func WriteError(w http.ResponseWriter, err error) {
 		return
 	}
 	if errors.Is(err, track.ErrInvalid) {
-		WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "track invalid"})
+		WriteJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 		return
 
 	}
