@@ -11,8 +11,9 @@ import (
 )
 
 const (
-	tokenURL   = "https://accounts.spotify.com/api/token"
-	apiBaseURL = "https://api.spotify.com/v1"
+	tokenURL    = "https://accounts.spotify.com/api/token"
+	apiBaseURL  = "https://api.spotify.com/v1"
+	tokenMargin = 60 * time.Second
 )
 
 type Client struct {
@@ -37,7 +38,7 @@ type tokenResponse struct {
 }
 
 func (c *Client) getToken(ctx context.Context) (string, error) {
-	if c.token != "" && time.Now().Before(c.expiresAt) {
+	if c.token != "" && time.Now().Before(c.expiresAt.Add((-tokenMargin))) {
 		return c.token, nil
 	}
 	body := url.Values{"grant_type": {"client_credentials"}}.Encode()
