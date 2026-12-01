@@ -6,13 +6,18 @@ import (
 )
 
 type Track struct {
-	ID        int64     `json:"id"` //atribuido pelo storage, zero antes de salvar
-	Title     string    `json:"title"`
-	Artist    string    `json:"artist"`
-	Album     string    `json:"album"`
-	Year      int       `json:"year"`
-	Rating    int       `json:"rating"`     //0 = sem nota; 1 a 5
-	CreatedAt time.Time `json:"created_at"` //atribuido pelo storage, zero antes de salvar
+	ID          int64     `json:"id"` //atribuido pelo storage, zero antes de salvar
+	Title       string    `json:"title"`
+	Artist      string    `json:"artist"`
+	Album       string    `json:"album"`
+	Year        int       `json:"year"`
+	Rating      int       `json:"rating"` //0 = sem nota; 1 a 5
+	SpotifyID   string    `json:"spotify_id"`
+	ArtistID    string    `json:"artist_id"`
+	AlbumArtURL string    `json:"album_art_url"`
+	DurationMs  int       `json:"duration_ms"`
+	ISRC        string    `json:"isrc"`
+	CreatedAt   time.Time `json:"created_at"`
 }
 
 func (t Track) Validate() error {

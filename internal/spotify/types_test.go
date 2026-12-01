@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"os"
 	"testing"
+
+	"github.com/guii55/music-library/internal/track"
 )
 
 func TestDecodeTrack(t *testing.T) {
@@ -70,4 +72,39 @@ func TestDecodeSearch(t *testing.T) {
 	if sr.Tracks.Items[2].ID != "6JpjIy1M7oxvPJ3uVdUKTe" {
 		t.Errorf("Tracks.Items[2].ID = %q, esperado %q", sr.Tracks.Items[2].ID, "6JpjIy1M7oxvPJ3uVdUKTe")
 	}
+}
+
+func TestToTrack(t *testing.T) {
+	data, err := os.ReadFile("../../testdata/track.json")
+	if err != nil {
+		t.Fatalf("decodificar testdata: %v", err)
+	}
+	var tr apiTrack
+	if err := json.Unmarshal(data, &tr); err != nil {
+		t.Fatalf("decodificar: %v", err)
+	}
+	want := track.Track{
+		Title:       "Creep",
+		Artist:      "Radiohead",
+		Album:       "Pablo Honey",
+		Year:        1993,
+		SpotifyID:   "70LcF31zb1H0PyJoS1Sx1r",
+		ArtistID:    "4Z8W4fKeB5YxbusRsdQVPb",
+		AlbumArtURL: "https://i.scdn.co/image/ab67616d0000b273ec548c00d3ac2f10be73366d",
+		DurationMs:  238640,
+		ISRC:        "GBAYE9200070",
+	}
+	got := toTrack(tr)
+	if got != want {
+		t.Errorf("toTrack = %+v, esperado %+v", got, want)
+	}
+}
+
+func TestToTrackEmpty(t *testing.T) {
+	got := toTrack(apiTrack{})
+	want := track.Track{}
+	if got != want {
+		t.Errorf("toTrack = %+v, esperado %+v", got, want)
+	}
+
 }
