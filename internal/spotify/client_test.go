@@ -59,3 +59,19 @@ func TestGetTrackNotFound(t *testing.T) {
 		t.Errorf("GetTrack com ID inexistente: erro = %v, esperado ErrNotFound", err)
 	}
 }
+
+func TestSearch(t *testing.T) {
+	c := newTestClient(t)
+	got, err := c.Search(context.Background(), "radiohead creep", 3)
+	if err != nil {
+		t.Fatalf("Search: %v", err)
+	}
+	if len(got) != 3 {
+		t.Fatalf("len(got) = %d, esperado %d", len(got), 3)
+	}
+	for i, tr := range got {
+		if tr.Title == "" || tr.SpotifyID == "" {
+			t.Errorf("got[%d] veio vazia: %+v", i, tr)
+		}
+	}
+}

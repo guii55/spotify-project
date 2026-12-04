@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 
@@ -108,4 +109,22 @@ func (c *Client) GetTrack(ctx context.Context, spotifyID string) (track.Track, e
 		return track.Track{}, err
 	}
 	return toTrack(t), nil
+}
+
+func (c *Client) Search(ctx context.Context, query string, limit int) ([]track.Track, error) {
+	params := url.Values{}
+	params.Set("q", query)
+	params.Set("type", "track")
+	params.Set("limit", strconv.Itoa(limit))
+	endpoint := apiBaseURL + "/search?" + params.Encode()
+
+	var sr searchResponse
+	if err := c.getJSON(ctx, endpoint, &sr); err != nil {
+		return nil, err
+	}
+	tracks := make([]track.Track, 0, len(sr.Tracks.Items))
+	for _, item := range sr.Tracks.Items {
+		tracks = append(tracks, toTrack(item))
+	}
+	return tracks, nil
 }
