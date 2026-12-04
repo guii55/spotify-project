@@ -8,6 +8,8 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"github.com/guii55/music-library/internal/track"
 )
 
 const (
@@ -68,4 +70,42 @@ func (c *Client) getToken(ctx context.Context) (string, error) {
 
 	return c.token, nil
 
+}
+
+func (c *Client) getJSON(ctx context.Context, endpoint string, dst any) error {
+
+	token, err := c.getToken(ctx)
+	if err != nil {
+		return err
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
+	if err != nil {
+		return fmt.Errorf("spotify: criar requisicao: %w", err)
+	}
+
+	req.Header.Set("Authorization", "Bearer "+token)
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return fmt.Errorf("spotify: enviar requisicao: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode == http.StatusNotFound {
+		return fmt.Errorf("spotify: %w", track.ErrNotFound)
+	}
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("spotify: status %d", resp.StatusCode)
+	}
+	if err := json.NewDecoder(resp.Body).Decode(dst); err != nil {
+		return fmt.Errorf("spotify: ler resposta: %w", err)
+	}
+	return nil
+}
+func (c *Client) GetTrack(ctx context.Context, spotifyID string) (track.Track, error) {
+	endpoint := apiBaseURL + "/tracks/" + url.PathEscape(spotifyID)
+	var t apiTrack
+	if err := c.getJSON(ctx, endpoint, &t); err != nil {
+		return track.Track{}, err
+	}
+	return toTrack(t), nil
 }
