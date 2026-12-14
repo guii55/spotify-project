@@ -5,6 +5,7 @@ import (
 )
 
 var (
-	ErrNotFound = errors.New("track not found")
-	ErrInvalid  = errors.New("invalid track")
+	ErrNotFound      = errors.New("track not found")
+	ErrInvalid       = errors.New("invalid track")
+	ErrAlreadyExists = errors.New("track already exists")
 )

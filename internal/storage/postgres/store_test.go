@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"os"
+	"reflect"
 	"testing"
 
 	"github.com/guii55/music-library/internal/track"
@@ -56,7 +57,7 @@ func TestCreateAndGet(t *testing.T) {
 	}
 
 	got.CreatedAt = created.CreatedAt
-	if got != created {
+	if !reflect.DeepEqual(got, created) {
 		t.Errorf("Get = %+v, esperado %+v", got, created)
 	}
 }
@@ -127,7 +128,7 @@ func TestUpdate(t *testing.T) {
 		t.Errorf("Update = %v, esperado %v", updated.CreatedAt, want.CreatedAt)
 	}
 	updated.CreatedAt = want.CreatedAt
-	if updated != want {
+	if !reflect.DeepEqual(updated, want) {
 		t.Errorf("Update = %+v, esperado %+v", updated, want)
 	}
 	//5. BUSCAR no banco, o got vai entrar aqui
@@ -141,7 +142,7 @@ func TestUpdate(t *testing.T) {
 		t.Errorf("Get = %v, esperado %v", got.CreatedAt, want.CreatedAt)
 	}
 	got.CreatedAt = want.CreatedAt
-	if got != want {
+	if !reflect.DeepEqual(got, want) {
 		t.Errorf("Get = %+v, esperado %+v", got, want)
 	}
 
@@ -214,4 +215,42 @@ func TestList(t *testing.T) {
 	if tracks[1].ID != second.ID {
 		t.Errorf("tracks[1].ID = %d, esperado %d", tracks[1].ID, second.ID)
 	}
+}
+func TestCreateSpotifyFields(t *testing.T) {
+	store := newTestStore(t)
+	ctx := context.Background()
+	created, err := store.Create(ctx, track.Track{
+		Title:       "Creep",
+		Artist:      "Radiohead",
+		SpotifyID:   "70LcF31zb1H0PyJoS1Sx1r",
+		ArtistID:    "4Z8W4fKeB5YxbusRsdQVPb",
+		AlbumArtURL: "https://exemplo.com/capa.jpg",
+		DurationMs:  238640,
+		ISRC:        "GBAYE9200070",
+		Genres:      []string{"alternative rock", "rock"},
+	})
+	if err != nil {
+		t.Fatalf("create: %v", err)
+	}
+
+	got, err := store.Get(ctx, created.ID)
+	if err != nil {
+		t.Fatalf("got: %v", err)
+	}
+	got.CreatedAt = created.CreatedAt
+	if !reflect.DeepEqual(got, created) {
+		t.Errorf("Get = %+v, esperado %+v", got, created)
+	}
+	list, err := store.List(ctx)
+	if err != nil {
+		t.Fatalf("list: %v", err)
+	}
+	if len(list) != 1 {
+		t.Fatalf("len: %v, esperado: 1", len(list))
+	}
+	list[0].CreatedAt = created.CreatedAt
+	if !reflect.DeepEqual(list[0], created) {
+		t.Errorf("List[0] = %+v, esperado %+v", list[0], created)
+	}
+
 }

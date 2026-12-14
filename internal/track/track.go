@@ -16,6 +16,7 @@ type Track struct {
 	ArtistID    string    `json:"artist_id"`
 	AlbumArtURL string    `json:"album_art_url"`
 	DurationMs  int       `json:"duration_ms"`
+	Genres      []string  `json:"genres"`
 	ISRC        string    `json:"isrc"`
 	CreatedAt   time.Time `json:"created_at"`
 }

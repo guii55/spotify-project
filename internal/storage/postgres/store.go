@@ -3,6 +3,7 @@ package postgres
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 
@@ -26,13 +27,22 @@ func (s *Store) Create(ctx context.Context, t track.Track) (track.Track, error) 
 	if err := t.Validate(); err != nil {
 		return track.Track{}, fmt.Errorf("create: %w", err)
 	}
+	if t.Genres == nil {
+		t.Genres = []string{}
+	}
+	genres, err := json.Marshal(t.Genres)
+	if err != nil {
+		return track.Track{}, fmt.Errorf("create: %w", err)
+	}
 
 	query := `
-		INSERT INTO tracks (title, artist, album, year, rating)
-		VALUES ($1, $2, $3, $4, $5)
-		RETURNING id, created_at
+	INSERT INTO tracks (title, artist, album, year, rating,
+		spotify_id, artist_id, album_art_url, duration_ms, isrc, genres)
+	VALUES ($1, $2, $3, $4, $5, NULLIF($6, ''), $7, $8, $9, $10, $11)
+	RETURNING id, created_at
 	`
-	err := s.db.QueryRowContext(ctx, query, t.Title, t.Artist, t.Album, t.Year, t.Rating).Scan(&t.ID, &t.CreatedAt)
+	err = s.db.QueryRowContext(ctx, query, t.Title, t.Artist, t.Album, t.Year, t.Rating, t.SpotifyID,
+		t.ArtistID, t.AlbumArtURL, t.DurationMs, t.ISRC, string(genres)).Scan(&t.ID, &t.CreatedAt)
 	if err != nil {
 		return track.Track{}, fmt.Errorf("create: %w", err)
 	}
@@ -40,18 +50,25 @@ func (s *Store) Create(ctx context.Context, t track.Track) (track.Track, error) 
 
 }
 func (s *Store) Get(ctx context.Context, id int64) (track.Track, error) {
-
 	query := `
-		SELECT id, title, artist, album, year, rating, created_at
+		SELECT id, title, artist, album, year, rating,
+			COALESCE(spotify_id, ''), artist_id, album_art_url, duration_ms, isrc,
+			genres, created_at
 		FROM tracks
 		WHERE id = $1
 	`
 	var t track.Track
-	err := s.db.QueryRowContext(ctx, query, id).Scan(&t.ID, &t.Title, &t.Artist, &t.Album, &t.Year, &t.Rating, &t.CreatedAt)
+	var genres []byte
+	err := s.db.QueryRowContext(ctx, query, id).Scan(&t.ID, &t.Title,
+		&t.Artist, &t.Album, &t.Year, &t.Rating, &t.SpotifyID,
+		&t.ArtistID, &t.AlbumArtURL, &t.DurationMs, &t.ISRC, &genres, &t.CreatedAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return track.Track{}, fmt.Errorf("get: %w: %d", track.ErrNotFound, id)
 	}
 	if err != nil {
+		return track.Track{}, fmt.Errorf("get: %w", err)
+	}
+	if err := json.Unmarshal(genres, &t.Genres); err != nil {
 		return track.Track{}, fmt.Errorf("get: %w", err)
 	}
 	return t, nil
@@ -59,10 +76,12 @@ func (s *Store) Get(ctx context.Context, id int64) (track.Track, error) {
 
 func (s *Store) List(ctx context.Context) ([]track.Track, error) {
 	query := `
-		SELECT id, title, artist, album, year, rating, created_at
-		FROM tracks
-		ORDER BY id
-	`
+	SELECT id, title, artist, album, year, rating,
+		COALESCE(spotify_id, ''), artist_id, album_art_url, duration_ms, isrc,
+		genres, created_at
+	FROM tracks
+	ORDER BY id
+`
 	rows, err := s.db.QueryContext(ctx, query)
 	if err != nil {
 		return nil, fmt.Errorf("list: %w", err)
@@ -71,7 +90,14 @@ func (s *Store) List(ctx context.Context) ([]track.Track, error) {
 	tracks := make([]track.Track, 0)
 	for rows.Next() {
 		var t track.Track
-		if err := rows.Scan(&t.ID, &t.Title, &t.Artist, &t.Album, &t.Year, &t.Rating, &t.CreatedAt); err != nil {
+		var genres []byte
+		err := rows.Scan(&t.ID, &t.Title,
+			&t.Artist, &t.Album, &t.Year, &t.Rating, &t.SpotifyID,
+			&t.ArtistID, &t.AlbumArtURL, &t.DurationMs, &t.ISRC, &genres, &t.CreatedAt)
+		if err != nil {
+			return nil, fmt.Errorf("list: %w", err)
+		}
+		if err := json.Unmarshal(genres, &t.Genres); err != nil {
 			return nil, fmt.Errorf("list: %w", err)
 		}
 		tracks = append(tracks, t)

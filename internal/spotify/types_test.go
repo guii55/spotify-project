@@ -3,6 +3,7 @@ package spotify
 import (
 	"encoding/json"
 	"os"
+	"reflect"
 	"testing"
 
 	"github.com/guii55/music-library/internal/track"
@@ -95,7 +96,7 @@ func TestToTrack(t *testing.T) {
 		ISRC:        "GBAYE9200070",
 	}
 	got := toTrack(tr)
-	if got != want {
+	if !reflect.DeepEqual(got, want) {
 		t.Errorf("toTrack = %+v, esperado %+v", got, want)
 	}
 }
@@ -103,7 +104,7 @@ func TestToTrack(t *testing.T) {
 func TestToTrackEmpty(t *testing.T) {
 	got := toTrack(apiTrack{})
 	want := track.Track{}
-	if got != want {
+	if !reflect.DeepEqual(got, want) {
 		t.Errorf("toTrack = %+v, esperado %+v", got, want)
 	}
 
