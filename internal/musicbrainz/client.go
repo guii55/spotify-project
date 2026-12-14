@@ -6,12 +6,16 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
+	"sort"
+	"strings"
 	"sync"
 	"time"
 )
 
 const baseURL = "https://musicbrainz.org/ws/2"
 const minInterval = time.Second
+const maxGenres = 5
 
 var errNotFound = errors.New("musicbrainz: nao encontrado")
 
@@ -69,4 +73,49 @@ func (c *Client) getJSON(ctx context.Context, endpoint string, dst any) error {
 		return fmt.Errorf("musicbrainz: ler resposta: %w", err)
 	}
 	return nil
+}
+func topGenres(all []genre) []string {
+	sort.SliceStable(all, func(i, j int) bool {
+		return all[i].Count > all[j].Count
+	})
+
+	names := make([]string, 0, maxGenres)
+	for _, g := range all {
+		if len(names) == maxGenres {
+			break
+		}
+		names = append(names, strings.ToLower(g.Name))
+	}
+	return names
+
+}
+
+func (c *Client) Genres(ctx context.Context, isrc string) ([]string, error) {
+	empty := make([]string, 0)
+	if isrc == "" {
+		return empty, nil
+	}
+	var ir isrcResponse
+	endpoint := baseURL + "/isrc/" + url.PathEscape(isrc) + "?inc=artists&fmt=json"
+	err := c.getJSON(ctx, endpoint, &ir)
+	if errors.Is(err, errNotFound) {
+		return empty, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	if len(ir.Recordings) == 0 || len(ir.Recordings[0].ArtistCredit) == 0 {
+		return empty, nil
+	}
+	mbid := ir.Recordings[0].ArtistCredit[0].Artist.ID
+	var ar artistResponse
+	endpoint = baseURL + "/artist/" + url.PathEscape(mbid) + "?inc=genres&fmt=json"
+	err = c.getJSON(ctx, endpoint, &ar)
+	if errors.Is(err, errNotFound) {
+		return empty, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return topGenres(ar.Genres), nil
 }

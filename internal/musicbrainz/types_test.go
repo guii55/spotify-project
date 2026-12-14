@@ -3,6 +3,7 @@ package musicbrainz
 import (
 	"encoding/json"
 	"os"
+	"slices"
 	"testing"
 )
 
@@ -43,5 +44,22 @@ func TestDecodeArtist(t *testing.T) {
 		if g.Name == "" || g.Count <= 0 {
 			t.Errorf("Genres[%d] invalido: %+v", i, g)
 		}
+	}
+}
+
+func TestTopGenres(t *testing.T) {
+	data, err := os.ReadFile("../../testdata/mb_artist.json")
+	if err != nil {
+		t.Fatalf("decodificar testdata: %v", err)
+	}
+	var resp artistResponse
+	if err := json.Unmarshal(data, &resp); err != nil {
+		t.Fatalf("decodificar: %v", err)
+	}
+	got := topGenres(resp.Genres)
+	want := []string{"alternative rock", "art rock", "rock", "electronic", "experimental rock"}
+
+	if !slices.Equal(got, want) {
+		t.Errorf("topGenres = %q, esperado %q", got, want)
 	}
 }
