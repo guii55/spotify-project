@@ -184,3 +184,23 @@ func TestDeleteNotFound(t *testing.T) {
 	}
 
 }
+func TestCreateDuplicate(t *testing.T) {
+	s := NewStore()
+	ctx := context.Background()
+	tr := validTrack(t)
+	tr.SpotifyID = "70LcF31zb1H0PyJoS1Sx1r"
+	_, err := s.Create(ctx, tr)
+	if err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	_, err = s.Create(ctx, tr)
+	if !errors.Is(err, track.ErrAlreadyExists) {
+		t.Errorf("Create: %v, esperado ErrAlreadyExists", err)
+	}
+	if _, err := s.Create(ctx, validTrack(t)); err != nil {
+		t.Errorf("primeira faixa manual: %v", err)
+	}
+	if _, err := s.Create(ctx, validTrack(t)); err != nil {
+		t.Errorf("segunda faixa manual: %v", err)
+	}
+}

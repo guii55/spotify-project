@@ -33,6 +33,16 @@ func (s *Store) Create(ctx context.Context, t track.Track) (track.Track, error) 
 	if err != nil {
 		return track.Track{}, fmt.Errorf("create: %w", err)
 	}
+	if t.SpotifyID != "" {
+		for _, existing := range s.m {
+			if existing.SpotifyID == t.SpotifyID {
+				return track.Track{}, fmt.Errorf("create: %w", track.ErrAlreadyExists)
+			}
+		}
+	}
+	if t.Genres == nil {
+		t.Genres = []string{}
+	}
 	t.CreatedAt = time.Now()
 	t.ID = s.nextID
 	s.m[s.nextID] = t
