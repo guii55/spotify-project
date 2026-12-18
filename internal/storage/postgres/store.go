@@ -8,6 +8,7 @@ import (
 	"fmt"
 
 	"github.com/guii55/music-library/internal/track"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 type Store struct {
@@ -41,11 +42,17 @@ func (s *Store) Create(ctx context.Context, t track.Track) (track.Track, error) 
 	VALUES ($1, $2, $3, $4, $5, NULLIF($6, ''), $7, $8, $9, $10, $11)
 	RETURNING id, created_at
 	`
+
 	err = s.db.QueryRowContext(ctx, query, t.Title, t.Artist, t.Album, t.Year, t.Rating, t.SpotifyID,
 		t.ArtistID, t.AlbumArtURL, t.DurationMs, t.ISRC, string(genres)).Scan(&t.ID, &t.CreatedAt)
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+		return track.Track{}, fmt.Errorf("create: %w", track.ErrAlreadyExists)
+	}
 	if err != nil {
 		return track.Track{}, fmt.Errorf("create: %w", err)
 	}
+
 	return t, nil
 
 }
@@ -111,14 +118,23 @@ func (s *Store) Update(ctx context.Context, t track.Track) (track.Track, error) 
 	if err := t.Validate(); err != nil {
 		return track.Track{}, fmt.Errorf("update: %w", err)
 	}
+	if t.Genres == nil {
+		t.Genres = []string{}
+	}
+	genres, err := json.Marshal(t.Genres)
+	if err != nil {
+		return track.Track{}, fmt.Errorf("update: %w", err)
+	}
 
 	query := `
-		UPDATE tracks
-		set title = $1, artist = $2, album = $3, year = $4, rating = $5
-		WHERE id = $6
-		RETURNING id, created_at
-	`
-	err := s.db.QueryRowContext(ctx, query, t.Title, t.Artist, t.Album, t.Year, t.Rating, t.ID).Scan(&t.ID, &t.CreatedAt)
+	UPDATE tracks
+	SET title = $1, artist = $2, album = $3, year = $4, rating = $5,
+		spotify_id = NULLIF($6, ''), artist_id = $7, album_art_url = $8,
+		duration_ms = $9, isrc = $10, genres = $11
+	WHERE id = $12
+	RETURNING id, created_at
+`
+	err = s.db.QueryRowContext(ctx, query, t.Title, t.Artist, t.Album, t.Year, t.Rating, t.SpotifyID, t.ArtistID, t.AlbumArtURL, t.DurationMs, t.ISRC, string(genres), t.ID).Scan(&t.ID, &t.CreatedAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return track.Track{}, fmt.Errorf("update: %w: %d", track.ErrNotFound, t.ID)
 	}

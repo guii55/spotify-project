@@ -254,3 +254,46 @@ func TestCreateSpotifyFields(t *testing.T) {
 	}
 
 }
+
+func TestCreateDuplicate(t *testing.T) {
+	store := newTestStore(t)
+	ctx := context.Background()
+	tr := track.Track{Title: "Creep", Artist: "Radiohead", SpotifyID: "70LcF31zb1H0PyJoS1Sx1r"}
+
+	_, err := store.Create(ctx, tr)
+	if err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	_, err = store.Create(ctx, tr)
+	if !errors.Is(err, track.ErrAlreadyExists) {
+		t.Errorf("Create: %v, esperado ErrAlreadyExists", err)
+	}
+}
+
+func TestUpdateSpotifyFields(t *testing.T) {
+	store := newTestStore(t)
+	ctx := context.Background()
+	created, err := store.Create(ctx, track.Track{
+		Title: "Creep", Artist: "Radiohead",
+		SpotifyID: "70LcF31zb1H0PyJoS1Sx1r", ISRC: "GBAYE9200070",
+		Genres: []string{"rock"},
+	})
+	if err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	want := created
+	want.Rating = 5
+	want.Genres = []string{"rock", "art rock"}
+	if _, err = store.Update(ctx, want); err != nil {
+		t.Fatalf("update: %v", err)
+	}
+	got, err := store.Get(ctx, created.ID)
+	if err != nil {
+		t.Fatalf("Get: %v", err)
+	}
+	got.CreatedAt = want.CreatedAt
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("got = %v, esperado %v", got, want)
+	}
+
+}
